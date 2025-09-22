@@ -2,15 +2,8 @@ import json, os
 from collections import defaultdict
 from modules import preprocessor, enrichment
 import google.generativeai as genai
-
-DATA_DIR = "data"
-OUTPUT_DIR = "output"
-
-# Configure Gemini if API key available
-GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
-if GEMINI_API_KEY:
-    genai.configure(api_key=GEMINI_API_KEY)
-
+from dotenv import load_dotenv
+from config import INPUT_DIR, OUTPUT_DIR, PRIMARY_MODEL, GEMINI_API_KEY
 
 def get_text_from_json(data):
     """Extract text from multiple possible fields and merge them."""
@@ -97,7 +90,7 @@ def consolidate_entities_with_gemini(entities):
     if not GEMINI_API_KEY:
         return entities
 
-    model = genai.GenerativeModel("gemini-1.5-flash")
+    model = genai.GenerativeModel(PRIMARY_MODEL) # before was "gemini-1.5-flash"
     prompt = f"""
     You are given a list of named entities from historical documents.
     - Merge duplicates and variants (e.g., "G. Rava" = "Giuseppe Rava").
@@ -115,6 +108,7 @@ def consolidate_entities_with_gemini(entities):
         return entities
 
 
+# Not used currently
 def infer_complex_links_with_gemini(doc1, doc2):
     """Ask Gemini to infer relationships beyond same-entity matches."""
     if not GEMINI_API_KEY:
@@ -213,12 +207,14 @@ def add_links(output_dir):
 
 
 if __name__ == "__main__":
+    # Configure Gemini if API key available
+    genai.configure(api_key=GEMINI_API_KEY)
     os.makedirs(OUTPUT_DIR, exist_ok=True)
 
-    files = [f for f in os.listdir(DATA_DIR) if f.endswith(".json")]
-    print(f"📂 Found {len(files)} input files in {DATA_DIR}")
+    files = [f for f in os.listdir(INPUT_DIR) if f.endswith(".json")]
+    print(f"📂 Found {len(files)} input files in {INPUT_DIR}")
     for file in files:
-        process_file(os.path.join(DATA_DIR, file))
+        process_file(os.path.join(INPUT_DIR, file))
 
     print("\n🔍 Running asset linkage and complex relationship inference...")
     add_links(OUTPUT_DIR)

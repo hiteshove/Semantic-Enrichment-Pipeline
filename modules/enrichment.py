@@ -2,9 +2,8 @@ import json
 import os
 import google.generativeai as genai
 from modules import ner, tagging, timeline_geo
-
-# Configure Gemini client with your API key (must be set in environment)
-GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
+from dotenv import load_dotenv
+from config import PRIMARY_MODEL, GEMINI_API_KEY
 
 if not GEMINI_API_KEY:
     raise ValueError("❌ GEMINI_API_KEY is not set. Please export it as an environment variable.")
@@ -27,7 +26,7 @@ def enrich_with_gemini(text: str, doc_id: str):
     """
     try:
         # Use Gemini model (fast for structured extraction)
-        model = genai.GenerativeModel("gemini-1.5-flash")
+        model = genai.GenerativeModel(PRIMARY_MODEL) # before was gemini-1.5-flash
 
         prompt = f"""
         Extract structured metadata in strict JSON format from the following text.
